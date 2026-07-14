@@ -92,10 +92,10 @@ try {
     $role_menu_count = $conn->query("SELECT COUNT(*) FROM role_menu WHERE id_role > 1")->fetchColumn();
     if ((int)$role_menu_count === 0) {
         $defaults = [
-            2 => ['barangmasuk', 'barangmasuk/i', 'barangkeluar', 'barangkeluar/i', 'barang', 'supplier', 'supplier/i', 'outlet', 'outlet/i', 'scanner'],
-            3 => ['terimabarang', 'terimabarang/i', 'pemakaian', 'pemakaian/i', 'stokoutlet'],
-            4 => ['stockopname', 'stockopname/i'],
-            5 => ['approvalso', 'laporan', 'laporanmasuk', 'laporankeluar', 'laporanselisih']
+            2 => ['barangmasuk', 'barangmasuk/i', 'barangkeluar', 'barangkeluar/i', 'barang', 'supplier', 'supplier/i', 'outlet', 'outlet/i', 'scanner', 'inventory', 'laporanstok'],
+            3 => ['terimabarang', 'terimabarang/i', 'pemakaian', 'pemakaian/i', 'stokoutlet', 'barangkeluar', 'inventory', 'laporanstok'],
+            4 => ['stockopname', 'stockopname/i', 'barangkeluar'],
+            5 => ['approvalso', 'laporan', 'laporanmasuk', 'laporankeluar', 'laporanselisih', 'inventory', 'laporanstok']
         ];
         
         $conn->beginTransaction();
@@ -281,6 +281,89 @@ try {
             WHERE id_outlet = NEW.id_outlet AND id_barang = NEW.id_barang;
         END;
     ");
+
+    // =========================================================================
+    // REVISI MENUS & CATEGORIES RESTRUCTURING (DILAKUKAN SECARA DINAMIS)
+    // =========================================================================
+
+    // A. Pindahkan menu 'Stock Opname Harian' (id_menu = 9) dan 'Stock Opname Bulanan' (id_menu = 21) ke Kategori 1 (Transaksi Gudang)
+    // Lakukan ini sebelum menghapus Kategori 4 agar tidak terhapus (cascade)
+    $conn->exec("UPDATE menu SET id_kmu = 1 WHERE nama_menu LIKE 'Stock Opname%'");
+
+    // Recovery jika menu Stock Opname telanjur terhapus dari cascade sebelumnya
+    $check_so_harian = $conn->query("SELECT id_menu FROM menu WHERE nama_menu = 'Stock Opname Harian'")->fetchColumn();
+    if (!$check_so_harian) {
+        $conn->exec("INSERT INTO menu (id_menu, id_kmu, id_icon, nama_menu, urutan_menu) VALUES (9, 1, 8, 'Stock Opname Harian', 3)");
+        $check_so_harian = 9;
+    }
+    $check_so_harian_smu = $conn->query("SELECT id_smu FROM sub_menu WHERE url_smu = 'stockopname'")->fetchColumn();
+    if (!$check_so_harian_smu) {
+        $conn->exec("INSERT INTO sub_menu (id_smu, id_menu, nama_smu, url_smu, urutan_smu) VALUES (16, 9, 'Stock Opname Harian', 'stockopname', 1)");
+    }
+
+    $check_so_bulanan = $conn->query("SELECT id_menu FROM menu WHERE nama_menu = 'Stock Opname Bulanan'")->fetchColumn();
+    if (!$check_so_bulanan) {
+        $conn->exec("INSERT INTO menu (id_menu, id_kmu, id_icon, nama_menu, urutan_menu) VALUES (21, 1, 8, 'Stock Opname Bulanan', 4)");
+        $check_so_bulanan = 21;
+    }
+    $check_so_bulanan_smu = $conn->query("SELECT id_smu FROM sub_menu WHERE url_smu = 'stockopname_monthly'")->fetchColumn();
+    if (!$check_so_bulanan_smu) {
+        $conn->exec("INSERT INTO sub_menu (id_smu, id_menu, nama_smu, url_smu, urutan_smu) VALUES (1513, 21, 'Stock Opname Bulanan', 'stockopname_monthly', 1)");
+    }
+
+    // B. Rename Kategori 'Monitoring' (id_kmu = 5) to 'Laporan'
+    $conn->exec("UPDATE kategori_menu SET nama_kmu = 'Laporan' WHERE id_kmu = 5");
+    
+    // C. Bersihkan kategori 6 (Laporan duplicate) dan 4 (Stock Opname) yang sudah kosong
+    $conn->exec("DELETE FROM kategori_menu WHERE id_kmu = 6");
+    $conn->exec("DELETE FROM kategori_menu WHERE id_kmu = 4");
+
+    // D. Cari Menu 'Laporan' (nama_menu = 'Laporan'), jika tidak ada buat di id_kmu = 5
+    $check_lapor_menu = $conn->query("SELECT id_menu FROM menu WHERE nama_menu = 'Laporan'")->fetchColumn();
+    if (!$check_lapor_menu) {
+        $conn->exec("INSERT INTO menu (id_kmu, id_icon, nama_menu, urutan_menu) VALUES (5, 10, 'Laporan', 1)");
+        $check_lapor_menu = $conn->lastInsertId();
+    } else {
+        $conn->prepare("UPDATE menu SET id_kmu = 5, id_icon = 10, urutan_menu = 1 WHERE id_menu = ?")->execute([$check_lapor_menu]);
+    }
+
+    // E. Pindahkan submenus ke Menu Laporan & atur urutan
+    $conn->prepare("UPDATE sub_menu SET id_menu = ?, urutan_smu = 1 WHERE url_smu = 'inventory'")->execute([$check_lapor_menu]);
+    $conn->prepare("UPDATE sub_menu SET id_menu = ?, urutan_smu = 2 WHERE url_smu = 'approvalso'")->execute([$check_lapor_menu]);
+    $conn->prepare("UPDATE sub_menu SET id_menu = ?, urutan_smu = 3 WHERE url_smu = 'laporanstok'")->execute([$check_lapor_menu]);
+    $conn->prepare("UPDATE sub_menu SET id_menu = ?, urutan_smu = 4 WHERE url_smu = 'laporanmasuk'")->execute([$check_lapor_menu]);
+    $conn->prepare("UPDATE sub_menu SET id_menu = ?, urutan_smu = 5 WHERE url_smu = 'laporankeluar'")->execute([$check_lapor_menu]);
+    $conn->prepare("UPDATE sub_menu SET id_menu = ?, urutan_smu = 6 WHERE url_smu = 'laporanselisih'")->execute([$check_lapor_menu]);
+
+    // F. Bersihkan menu-menu standalone yang sudah digabung
+    $conn->exec("DELETE FROM menu WHERE nama_menu = 'Inventory' AND id_menu != $check_lapor_menu");
+    $conn->exec("DELETE FROM menu WHERE nama_menu = 'Approval SO' AND id_menu != $check_lapor_menu");
+
+    // F. Sinkronisasi Default Permissions Baru (Admin, Stock Keeper, Staff, SPV)
+    $sync_defaults = [
+        2 => ['barangmasuk', 'barangkeluar', 'barang', 'supplier', 'outlet', 'scanner', 'inventory', 'laporanstok'],
+        3 => ['terimabarang', 'pemakaian', 'stokoutlet', 'barangkeluar', 'inventory', 'laporanstok'],
+        4 => ['stockopname', 'barangkeluar'],
+        5 => ['approvalso', 'laporanmasuk', 'laporankeluar', 'laporanselisih', 'inventory', 'laporanstok']
+    ];
+    foreach ($sync_defaults as $r_id => $urls) {
+        foreach ($urls as $url) {
+            $smu_id = $conn->prepare("SELECT id_smu FROM sub_menu WHERE url_smu = ?");
+            $smu_id->execute([$url]);
+            $sid = $smu_id->fetchColumn();
+            if ($sid) {
+                $can_c = 1;
+                $can_e = ($r_id == 4) ? 0 : 1;
+                $can_d = ($r_id == 4) ? 0 : 1;
+                $can_p = ($r_id == 4) ? 0 : 1;
+                $conn->prepare("
+                    INSERT INTO role_menu (id_role, id_smu, can_view, can_create, can_edit, can_delete, can_print)
+                    VALUES (?, ?, 1, ?, ?, ?, ?)
+                    ON DUPLICATE KEY UPDATE can_view=1, can_create=?, can_edit=?, can_delete=?, can_print=?
+                ")->execute([$r_id, $sid, $can_c, $can_e, $can_d, $can_p, $can_c, $can_e, $can_d, $can_p]);
+            }
+        }
+    }
 
 } catch (Exception $e) {
     // Tulis error log jika gagal

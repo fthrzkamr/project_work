@@ -207,63 +207,51 @@ INSERT INTO icon (nama_icon) VALUES
 ('fa-triangle-exclamation'), ('fa-file-export'), ('fa-qrcode');
 
 -- Kategori Menu
-INSERT INTO kategori_menu (nama_kmu, urutan_kmu) VALUES
-('Transaksi Gudang', 1),
-('Master Data',      2),
-('Outlet',           3),
-('Stock Opname',     4),
-('Monitoring',       5),
-('Laporan',          6),
-('Pengaturan',       7);
+INSERT INTO kategori_menu (id_kmu, nama_kmu, urutan_kmu) VALUES
+(1, 'Transaksi Gudang', 1),
+(2, 'Master Data',      2),
+(3, 'Outlet',           3),
+(5, 'Laporan',          5),
+(7, 'Pengaturan',       7);
 
 -- Menu
-INSERT INTO menu (id_kmu, id_icon, nama_menu, urutan_menu) VALUES
-(1, 3, 'Barang Masuk',    1),
-(1, 4, 'Barang Keluar',   2),
-(2, 5, 'Master Barang',   1),
-(2, 6, 'Supplier',        2),
-(2, 3, 'Outlet',          3),
-(3, 13,'Terima Barang',   1),
-(3, 14,'Pemakaian',       2),
-(3, 7, 'Stok Outlet',     3),
-(4, 8, 'Stock Opname',    1),
-(5, 9, 'Approval SO',     1),
-(5, 10,'Laporan',         2),
-(5, 16,'Selisih Stok',    3),
-(6, 17,'Cetak Laporan',   1),
-(7, 11,'Administrator',   1),
-(7, 12,'Hak Akses',       2),
-(7, 2, 'Scanner',         3);
+INSERT INTO menu (id_menu, id_kmu, id_icon, nama_menu, urutan_menu) VALUES
+(1, 1, 3, 'Barang Masuk',    1),
+(2, 1, 4, 'Barang Keluar',   2),
+(9, 1, 8, 'Stock Opname Harian', 3),
+(21, 1, 8, 'Stock Opname Bulanan', 4),
+(3, 2, 5, 'Master Barang',   1),
+(4, 2, 6, 'Supplier',        2),
+(5, 2, 3, 'Outlet',          3),
+(6, 3, 13,'Terima Barang',   1),
+(20, 3, 14,'Pemakaian',       2),
+(8, 3, 7, 'Stok Outlet',     3),
+(11, 5, 10,'Laporan',         1),
+(14, 7, 11,'Administrator',   1),
+(15, 7, 12,'Hak Akses',       2),
+(23, 7, 2, 'Scanner',         3);
 
 -- Sub Menu
-INSERT INTO sub_menu (id_menu, nama_smu, url_smu, urutan_smu) VALUES
-(1,  'Daftar Barang Masuk',  'barangmasuk',     1),
-(1,  'Tambah Barang Masuk',  'barangmasuk/i',   2),
-(2,  'Daftar Barang Keluar', 'barangkeluar',    1),
-(2,  'Tambah Barang Keluar', 'barangkeluar/i',  2),
-(3,  'Daftar Barang',        'barang',          1),
-(3,  'Tambah Barang',        'barang/i',        2),
-(4,  'Daftar Supplier',      'supplier',        1),
-(4,  'Tambah Supplier',      'supplier/i',      2),
-(5,  'Daftar Outlet',        'outlet',          1),
-(5,  'Tambah Outlet',        'outlet/i',        2),
-(6,  'Terima Barang',        'terimabarang',    1),
-(6,  'Tambah Penerimaan',    'terimabarang/i',  2),
-(7,  'Input Pemakaian',      'pemakaian',       1),
-(7,  'Tambah Pemakaian',     'pemakaian/i',     2),
-(8,  'Stok Outlet',          'stokoutlet',      1),
-(9,  'Daftar Stock Opname',  'stockopname',     1),
-(9,  'Input Stok Akhir',     'stockopname/i',   2),
-(10, 'Approval Stock Opname','approvalso',      1),
-(11, 'Laporan Stok',         'laporan',         1),
-(11, 'Laporan Masuk',        'laporanmasuk',    2),
-(11, 'Laporan Keluar',       'laporankeluar',   3),
-(12, 'Selisih Stok',         'laporanselisih',  1),
-(13, 'Cetak Laporan',        'laporan',         1),
-(14, 'Data User',            'administrator',   1),
-(14, 'Tambah User',          'administrator/i', 2),
-(15, 'Hak Akses',            'hakakses',        1),
-(16, 'Scanner Barcode',      'scanner',         1);
+INSERT INTO sub_menu (id_smu, id_menu, nama_smu, url_smu, urutan_smu) VALUES
+(1,  1,  'Daftar Barang Masuk',  'barangmasuk',     1),
+(3,  2,  'Daftar Barang Keluar', 'barangkeluar',    1),
+(5,  3,  'Daftar Barang',        'barang',          1),
+(7,  4,  'Daftar Supplier',      'supplier',        1),
+(9,  5,  'Daftar Outlet',        'outlet',          1),
+(11, 6,  'Terima Barang',        'terimabarang',    1),
+(1600, 20, 'Input Pemakaian',    'pemakaian',       1),
+(15, 8,  'Stok Outlet',          'stokoutlet',      1),
+(16, 9,  'Stock Opname Harian',  'stockopname',     1),
+(1513, 21, 'Stock Opname Bulanan', 'stockopname_monthly', 1),
+(30, 11, 'Daftar Inventory',     'inventory',       1),
+(18, 11, 'Approval Stock Opname','approvalso',      2),
+(832, 11, 'Laporan Stok',        'laporanstok',     3),
+(20, 11, 'Laporan Barang Masuk', 'laporanmasuk',    4),
+(21, 11, 'Laporan Barang Keluar','laporankeluar',   5),
+(22, 11, 'Laporan Selisih Opname','laporanselisih',  6),
+(24, 14, 'Data User',            'administrator',   1),
+(26, 15, 'Hak Akses',            'hakakses',        1),
+(28, 17, 'Data Bagian',          'bagianmaster',    1);
 
 -- Default Admin User (password: admin123)
 INSERT INTO users (nama, username, password, role, is_active) VALUES

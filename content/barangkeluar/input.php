@@ -6,6 +6,9 @@ if (!canDo('barangkeluar', 'input')) {
 
 global $conn, $sistem;
 
+$id_role   = $_SESSION['id_role'] ?? 0;
+$outlet_id = $_SESSION['outlet_id'] ?? null;
+
 // Ambil daftar outlet
 $outlets = $conn->query("SELECT * FROM outlet ORDER BY nama_outlet ASC")->fetchAll();
 // Ambil daftar barang yang stoknya lebih dari 0
@@ -118,14 +121,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             <div>
                 <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">Pilih Outlet Tujuan</label>
-                <select name="id_outlet" required class="w-full px-4 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-400 transition-all bg-slate-50">
-                    <option value="">-- Pilih Outlet --</option>
-                    <?php foreach ($outlets as $o): ?>
-                        <option value="<?= $o['id_outlet'] ?>" <?= (isset($_POST['id_outlet']) && $_POST['id_outlet']==$o['id_outlet']) ? 'selected' : '' ?>>
-                            <?= sanitize($o['nama_outlet']) ?>
-                        </option>
-                    <?php endforeach; ?>
-                </select>
+                <?php if (!in_array($id_role, [1, 2, 3]) && $outlet_id): ?>
+                    <!-- Locked select for Staff -->
+                    <?php
+                    $my_outlet = null;
+                    foreach ($outlets as $o) {
+                        if ($o['id_outlet'] == $outlet_id) { $my_outlet = $o; break; }
+                    }
+                    ?>
+                    <input type="hidden" name="id_outlet" value="<?= $outlet_id ?>">
+                    <input type="text" readonly value="<?= sanitize($my_outlet['nama_outlet'] ?? 'Outlet Anda') ?>"
+                           class="w-full px-4 py-2.5 text-sm border border-slate-200 rounded-xl bg-slate-100 text-slate-500 font-bold focus:outline-none cursor-not-allowed">
+                <?php else: ?>
+                    <!-- Standard dropdown for Admin/Stock Keeper -->
+                    <select name="id_outlet" required class="w-full px-4 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-400 transition-all bg-slate-50">
+                        <option value="">-- Pilih Outlet --</option>
+                        <?php foreach ($outlets as $o): ?>
+                            <option value="<?= $o['id_outlet'] ?>" <?= (isset($_POST['id_outlet']) && $_POST['id_outlet']==$o['id_outlet']) || ($outlet_id == $o['id_outlet']) ? 'selected' : '' ?>>
+                                <?= sanitize($o['nama_outlet']) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                <?php endif; ?>
             </div>
 
             <div class="space-y-2">

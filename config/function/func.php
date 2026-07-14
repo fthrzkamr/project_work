@@ -102,6 +102,10 @@ function canDo(string $url_smu, string $action = 'view'): bool {
     global $conn;
     if (isAdmin()) return true; // Admin bypass semua
 
+    if ($action === 'input') {
+        $action = 'create';
+    }
+
     $id_user = (int)($_SESSION['user_id'] ?? 0);
     $id_role = (int)($_SESSION['id_role'] ?? 0);
     $col = 'can_' . $action;
